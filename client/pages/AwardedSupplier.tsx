@@ -175,7 +175,7 @@ export default function AwardedSupplier() {
           </div>
 
           <div className="mt-6 flex justify-center">
-            <button onClick={() => navigate(id ? `/tender/${id}/offers` : '/buyer')} className="px-5 py-2 bg-white border rounded">عودة إلى صفحة التقييم</button>
+            <button onClick={() => navigate('/buyer')} className="px-5 py-2 bg-white border rounded">العودة إلى الرئيسية</button>
           </div>
         </div>
       </div>

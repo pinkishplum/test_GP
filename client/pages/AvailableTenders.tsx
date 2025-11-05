@@ -338,6 +338,7 @@ export default function AvailableTenders() {
                     showActions={true}
                     userType="supplier"
                     onViewOffers={handleApplyForTender}
+                    currentSupplier={currentSupplier}
                     className="hover:shadow-lg transition-shadow cursor-pointer"
                   />
                 ))}

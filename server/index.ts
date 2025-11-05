@@ -18,6 +18,8 @@ import { getTendersWithStatus, updateExpiredTenders, finishTender, getTenderStat
 import { getLicenses, getLicenseByCode } from './routes/licenses';
 import { getAllCertificates, getCertificateByCode } from './routes/certificates';
 import registrationsRouter from './routes/registrations';
+import { getWinningSupplier } from './routes/winning-supplier';
+import { getBuyerDetails } from './routes/buyer-details';
 
 
 import { 
@@ -125,6 +127,8 @@ export function createServer() {
   app.get('/api/tenders/status/:statusId', getTendersByStatus);
   app.post('/api/tenders/:tenderId/award', awardTender);
   app.get('/api/tenders/:tenderId/awarded-supplier', getAwardedSupplier);
+  app.get('/api/tenders/:tenderId/winner', getWinningSupplier);
+  app.get('/api/tenders/:tenderId/buyer-details', getBuyerDetails);
   
   // Proposals routes
   app.post('/api/tenders/:tenderId/proposals', submitProposalWithFiles);

@@ -270,6 +270,7 @@ export default function SupplierHomePage() {
                     tender={tender}
                     userType="supplier"
                     showActions={true}
+                    currentSupplier={supplier}
                     className="max-w-sm"
                   />
                 ))}

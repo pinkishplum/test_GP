@@ -4,6 +4,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { Tender } from "@shared/api";
 import clsx from "clsx";
 import TenderStatusTag, { mapDatabaseStatus } from "@/components/ui/TenderStatusTag";
+import { useState } from "react";
+import WinningSupplierModal from "./WinningSupplierModal";
 
 interface TenderCardProps {
   tender: Tender;
@@ -11,6 +13,7 @@ interface TenderCardProps {
   userType?: "buyer" | "supplier";
   onViewOffers?: (tenderId: string) => void;
   className?: string;
+  currentSupplier?: any; // Current supplier data for checking if they won
 }
 
 export default function TenderCard({
@@ -19,13 +22,23 @@ export default function TenderCard({
   userType = "supplier",
   onViewOffers,
   className = "",
+  currentSupplier,
 }: TenderCardProps) {
   const navigate = useNavigate();
   const submissionProgress = Math.min(100, (tender.remainingDays / 30) * 100);
   const inquiryProgress = Math.min(100, (tender.remainingInquiryDays / 30) * 100);
 
-  // Check if tender is finished (status_id = 3)
+  // Check tender status
   const isTenderFinished = tender.status_id === 3;
+  const isTenderUnderEvaluation = tender.status_id === 2;
+  const mappedStatus = mapDatabaseStatus(tender.status_name);
+  
+  // Check if current supplier is the winner
+  const isCurrentSupplierWinner = currentSupplier && tender.winnerId && 
+    currentSupplier.id === tender.winnerId;
+  
+  // Modal state
+  const [isWinnerModalOpen, setIsWinnerModalOpen] = useState(false);
 
   return (
     <div className={clsx(
@@ -154,13 +167,37 @@ export default function TenderCard({
               </Button>
             )
           ) : (
-            <Link to={`/tender/${tender.id}/submit-offer`}>
+            // Supplier view
+            isTenderFinished ? (
               <Button
-                className="h-8 px-4 rounded text-sm bg-[#28A745] text-white hover:bg-[#28A745]/90"
+                className={`h-8 px-4 rounded text-sm flex items-center gap-2 ${
+                  isCurrentSupplierWinner 
+                    ? 'bg-green-600 text-white hover:bg-green-700' 
+                    : 'bg-blue-600 text-white hover:bg-blue-700'
+                }`}
+                onClick={() => setIsWinnerModalOpen(true)}
               >
-                تقديم عرض
+                <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                </svg>
+                {isCurrentSupplierWinner ? 'أنت المورد الفائز' : 'المورد الفائز'}
               </Button>
-            </Link>
+            ) : isTenderUnderEvaluation ? (
+              <Button
+                disabled
+                className="h-8 px-4 rounded text-sm bg-gray-400 text-gray-600 cursor-not-allowed"
+              >
+                قيد التقييم
+              </Button>
+            ) : (
+              <Link to={`/tender/${tender.id}/submit-offer`}>
+                <Button
+                  className="h-8 px-4 rounded text-sm bg-[#28A745] text-white hover:bg-[#28A745]/90"
+                >
+                  تقديم عرض
+                </Button>
+              </Link>
+            )
           )}
         </div>
       )}
@@ -185,6 +222,15 @@ export default function TenderCard({
           </>
         )}
       </div>
+
+      {/* Winning Supplier Modal - Only for suppliers */}
+      {userType === "supplier" && (
+        <WinningSupplierModal
+          isOpen={isWinnerModalOpen}
+          onClose={() => setIsWinnerModalOpen(false)}
+          tenderId={tender.id}
+        />
+      )}
     </div>
   );
 }

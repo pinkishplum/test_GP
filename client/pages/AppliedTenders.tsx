@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import Header from '../components/Header';
 import TenderCard from '../components/TenderCard';
+import WinningSupplierModal from '../components/WinningSupplierModal';
 import { Tender } from '@shared/api';
 
 // AI Prediction Component
@@ -169,12 +170,16 @@ interface AppliedTender extends Tender {
   submissionDate?: string;
 }
 
-const AppliedTenderCard: React.FC<{ tender: AppliedTender }> = ({ tender }) => {
+const AppliedTenderCard: React.FC<{ 
+  tender: AppliedTender & { winnerId?: number };
+  currentSupplier?: any;
+  onWinnerClick?: (tenderId: string, isWinner: boolean) => void;
+}> = ({ tender, currentSupplier, onWinnerClick }) => {
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'pending': return 'bg-yellow-500';
-      case 'accepted': return 'bg-green-500';
-      case 'rejected': return 'bg-red-500';
+      case 'accepted': return 'bg-green-600'; // Darker green for congratulations
+      case 'rejected': return 'bg-red-600'; // Darker red for rejection
       case 'under_review': return 'bg-blue-500';
       default: return 'bg-gray-500';
     }
@@ -183,8 +188,8 @@ const AppliedTenderCard: React.FC<{ tender: AppliedTender }> = ({ tender }) => {
   const getStatusText = (status: string) => {
     switch (status) {
       case 'pending': return 'في الانتظار';
-      case 'accepted': return 'مقبول';
-      case 'rejected': return 'مرفوض';
+      case 'accepted': return 'مبروك تم قبول عرضك';
+      case 'rejected': return 'عدم قبول العرض';
       case 'under_review': return 'قيد المراجعة';
       default: return 'غير معروف';
     }
@@ -278,11 +283,33 @@ const AppliedTenderCard: React.FC<{ tender: AppliedTender }> = ({ tender }) => {
             التفاصيل
           </button>
         </Link>
+        
+        {/* Status display with action buttons */}
         <div className="flex items-center gap-2">
           <div className={`w-3 h-3 rounded-full ${getStatusColor(tender.submissionStatus)}`}></div>
           <button className={`h-8 px-4 rounded text-sm text-white ${getStatusColor(tender.submissionStatus)}`}>
             حالة التقديم: {getStatusText(tender.submissionStatus)}
           </button>
+          
+          {/* Additional action button for finished tenders */}
+          {(tender.submissionStatus === 'accepted' || tender.submissionStatus === 'rejected') && (
+            <button 
+              className={`h-8 px-4 rounded text-sm flex items-center gap-2 ${
+                tender.submissionStatus === 'accepted' 
+                  ? 'bg-blue-600 text-white hover:bg-blue-700' 
+                  : 'bg-gray-600 text-white hover:bg-gray-700'
+              }`}
+              onClick={() => {
+                const isWinner = tender.submissionStatus === 'accepted';
+                onWinnerClick && onWinnerClick(tender.id, isWinner);
+              }}
+            >
+              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+              </svg>
+              {tender.submissionStatus === 'accepted' ? 'تفاصيل المشتري' : 'المورد الفائز'}
+            </button>
+          )}
         </div>
       </div>
 
@@ -339,90 +366,143 @@ function ProgressRing({ percentage, days }: { percentage: number; days: number }
 }
 
 export default function AppliedTenders() {
+  const navigate = useNavigate();
   const [appliedTenders, setAppliedTenders] = useState<AppliedTender[]>([]);
   const [loading, setLoading] = useState(true);
+  const [currentSupplier, setCurrentSupplier] = useState<any>(null);
+  const [isWinnerModalOpen, setIsWinnerModalOpen] = useState(false);
+  const [selectedTenderId, setSelectedTenderId] = useState<string>('');
 
   useEffect(() => {
     // Check if supplier is logged in
-    const supplierSession = localStorage.getItem('supplierSession') || localStorage.getItem('currentSupplier');
+    const supplierSession = localStorage.getItem('currentSupplier') || localStorage.getItem('supplierSession');
     if (!supplierSession) {
       // Redirect to login if not authenticated
+      console.log('No supplier session found, redirecting to login');
       window.location.href = '/supplier/signin';
       return;
     }
 
-    // Fetch applied tenders (mock data for now - will be replaced with API call)
-    fetchAppliedTenders();
+    try {
+      const supplierData = JSON.parse(supplierSession);
+      if (!supplierData || (!supplierData.id && !supplierData.ID)) {
+        window.location.href = '/supplier/signin';
+        return;
+      }
+      
+      // Set current supplier for winner checks
+      setCurrentSupplier(supplierData);
+      
+      // Fetch applied tenders
+      fetchAppliedTenders();
+    } catch (error) {
+      window.location.href = '/supplier/signin';
+    }
   }, []);
+
+  const handleWinnerClick = async (tenderId: string, isCurrentSupplierWinner: boolean) => {
+    if (isCurrentSupplierWinner) {
+      // Navigate to buyer contact details page
+      navigate(`/buyer-contact-details`, { state: { tenderId } });
+    } else {
+      // Show winner modal
+      setSelectedTenderId(tenderId);
+      setIsWinnerModalOpen(true);
+    }
+  };
 
   const fetchAppliedTenders = async () => {
     setLoading(true);
     try {
       // Get supplier data from localStorage
-      const supplierData = localStorage.getItem('supplier') || localStorage.getItem('supplierSession') || localStorage.getItem('currentSupplier');
+      const supplierData = localStorage.getItem('currentSupplier') || localStorage.getItem('supplierSession');
       if (!supplierData) {
-        console.error('No supplier data found');
+        console.error('No supplier data found in localStorage');
+        setAppliedTenders([]);
         return;
       }
 
       const supplier = JSON.parse(supplierData);
-      const supplierId = supplier.ID || supplier.id;
+      const supplierId = supplier.id || supplier.ID;
 
       if (!supplierId) {
-        console.error('No supplier ID found');
+        console.error('No supplier ID found in supplier data');
+        setAppliedTenders([]);
         return;
       }
 
       // Fetch proposals from backend API
       const response = await fetch(`/api/suppliers/${supplierId}/proposals`);
+      
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
 
       const result = await response.json();
       
-      if (result.success && result.data) {
+      if (result.success && result.data && result.data.length > 0) {
         // Transform backend data to AppliedTender format
-        const transformedData: AppliedTender[] = result.data.map((offer: any) => {
-          // Calculate remaining days
+        const transformedData: AppliedTender[] = result.data.map((proposal: any) => {
+          // Calculate remaining days from submission deadline
           const now = new Date();
-          const offerDeadline = new Date(offer.submit_deadline);
-          const remainingDays = Math.ceil((offerDeadline.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+          const submitDeadlineDate = proposal.tender_submit_deadline ? new Date(proposal.tender_submit_deadline) : new Date();
+          const quiresDeadlineDate = proposal.tender_quires_deadline ? new Date(proposal.tender_quires_deadline) : new Date();
+          const remainingDays = Math.ceil((submitDeadlineDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+          const remainingInquiryDays = Math.ceil((quiresDeadlineDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
           
-          // Map offer status to submission status
-          const submissionStatus = offer.status === 'submitted' ? 'under_review' :
-                                  offer.status === 'accepted' ? 'accepted' :
-                                  offer.status === 'rejected' ? 'rejected' :
-                                  'pending';
+          // Get current supplier ID for winner check - use fresh data from localStorage
+          const freshSupplierData = localStorage.getItem('currentSupplier') || localStorage.getItem('supplierSession');
+          const currentSupplierId = freshSupplierData ? JSON.parse(freshSupplierData).id || JSON.parse(freshSupplierData).ID : supplierId;
+          
+          // Determine submission status based on tender status
+          let submissionStatus: 'pending' | 'accepted' | 'rejected' | 'under_review';
+          
+
+          
+          if (proposal.tender_status_name === 'FINISHED') {
+            // Check if this supplier is the actual winner
+            if (proposal.tender_winner_id && currentSupplierId && 
+                Number(proposal.tender_winner_id) === Number(currentSupplierId)) {
+              submissionStatus = 'accepted'; // This supplier won
+            } else {
+              submissionStatus = 'rejected'; // Another supplier won
+            }
+          } else if (proposal.tender_status_name === 'AWARDING') {
+            submissionStatus = 'under_review';
+          } else {
+            submissionStatus = 'pending';
+          }
 
           return {
-            id: offer.tender_id?.toString() || offer.id?.toString() || '',
-            title: offer.tender_title || 'خطأ في التحميل',
-            company: offer.buyer_company || 'خطأ في التحميل',
-            category: 'خطأ في التحميل', // Could be derived from domain
-            location: 'خطأ في التحميل',
-            budget: offer.expected_budget ? `${offer.expected_budget.toLocaleString()} ريال` : 'خطأ في التحميل',
-            publishDate: offer.created_at ? new Date(offer.created_at).toISOString().split('T')[0] : '',
-            offerDeadline: offer.submit_deadline || '',
-            inquiryDeadline: offer.quires_deadline || '',
-            remainingDays: remainingDays,
-            remainingInquiryDays: remainingDays - 3, // Assuming inquiry deadline is 3 days before offer deadline
+            id: proposal.tender_id?.toString() || proposal.id?.toString() || '',
+            title: proposal.tender_title || 'مناقصة غير محددة',
+            company: proposal.buyer_company_name || 'جهة حكومية',
+            category: proposal.domain_name || 'عام',
+            location: proposal.city_name || 'غير محدد',
+            budget: proposal.tender_expected_budget ? `${proposal.tender_expected_budget.toLocaleString()} ريال` : 'غير محدد',
+            publishDate: proposal.tender_created_at ? new Date(proposal.tender_created_at).toLocaleDateString('ar-SA') : '',
+            offerDeadline: proposal.tender_submit_deadline ? new Date(proposal.tender_submit_deadline).toLocaleDateString('ar-SA') : '',
+            inquiryDeadline: proposal.tender_quires_deadline ? new Date(proposal.tender_quires_deadline).toLocaleDateString('ar-SA') : '',
+            remainingDays: Math.max(0, remainingDays),
+            remainingInquiryDays: Math.max(0, remainingInquiryDays),
             status: remainingDays > 0 ? 'active' : 'expired',
-            referenceNumber: offer.reference_number ? `#${offer.reference_number}` : '#N/A',
-            subDomains: [], // Could be populated from tender data
+            referenceNumber: proposal.tender_reference_number ? `#${proposal.tender_reference_number}` : `#${proposal.reference_number}` || '#غير محدد',
+            subDomains: [], 
             submissionStatus: submissionStatus,
-            offerAmount: offer.offer_value ? offer.offer_value.toLocaleString() : '0',
-            submissionDate: offer.submitted_at ? new Date(offer.submitted_at).toISOString().split('T')[0] : ''
+            offerAmount: (proposal.proposal_price || 0).toLocaleString(),
+            submissionDate: proposal.created_at ? new Date(proposal.created_at).toLocaleDateString('ar-SA') : '',
+            winnerId: proposal.tender_winner_id
           };
         });
 
         setAppliedTenders(transformedData);
       } else {
-        // No offers found - show empty state
+        // No proposals found - show empty state
         setAppliedTenders([]);
       }
     } catch (error) {
       console.error('Error fetching applied tenders:', error);
+      setAppliedTenders([]);
     } finally {
       setLoading(false);
     }
@@ -501,6 +581,8 @@ export default function AppliedTenders() {
                 <AppliedTenderCard
                   key={tender.id}
                   tender={tender}
+                  currentSupplier={currentSupplier}
+                  onWinnerClick={handleWinnerClick}
                 />
               ))}
             </div>
@@ -524,7 +606,12 @@ export default function AppliedTenders() {
           )}
         </div>
 
-
+        {/* Winning Supplier Modal */}
+        <WinningSupplierModal
+          isOpen={isWinnerModalOpen}
+          onClose={() => setIsWinnerModalOpen(false)}
+          tenderId={selectedTenderId}
+        />
       </div>
     </div>
   );

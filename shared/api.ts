@@ -201,4 +201,6 @@ export interface Tender {
   rawSubDomains?: SubDomain[];
   // Dynamic file requirements
   requiredFiles?: RequiredFile[];
+  // Winner information
+  winnerId?: number | null;
 }

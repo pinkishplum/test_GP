@@ -25,6 +25,7 @@ import CompanyProfile from "./pages/CompanyProfile";
 import SubmitProposal from "./pages/SubmitProposal";
 import SupplierChat from "./pages/SupplierChat";
 import AppliedTenders from "./pages/AppliedTenders";
+import BuyerContactDetails from "./pages/BuyerContactDetails";
 
 const queryClient = new QueryClient();
 
@@ -55,6 +56,7 @@ const App = () => (
           <Route path="/available-tenders" element={<AvailableTenders />} />
           <Route path="/supplier/offers" element={<AppliedTenders />} />
           <Route path="/supplier/applied-tenders" element={<AppliedTenders />} />
+          <Route path="/buyer-contact-details" element={<BuyerContactDetails />} />
           <Route path="/supplier/expired" element={<div className="p-8 text-center" dir="rtl">صفحة المناقصات المنتهية قيد التطوير</div>} />
           <Route path="/about" element={<div className="p-8 text-center" dir="rtl">صفحة من نحن قيد التطوير</div>} />
           <Route path="/contact" element={<div className="p-8 text-center" dir="rtl">صفحة اتصل بنا قيد التطوير</div>} />

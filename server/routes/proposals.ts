@@ -157,7 +157,40 @@ export const getProposalsBySupplier: RequestHandler = async (req, res) => {
     const proposals = await prisma.proposal.findMany({
       where: { supplierId },
       include: {
-        tender: true,
+        tender: {
+          select: {
+            id: true,
+            title: true,
+            referenceNumber: true,
+            submitDeadline: true,
+            quiresDeadline: true,
+            expectedBudget: true,
+            createdAt: true,
+            statusId: true,
+            winnerId: true, // Add this field explicitly
+            buyer: {
+              select: {
+                companyName: true,
+                accountName: true,
+              }
+            },
+            domain: {
+              select: {
+                name: true,
+              }
+            },
+            city: {
+              select: {
+                name: true,
+              }
+            },
+            status: {
+              select: {
+                name: true,
+              }
+            }
+          }
+        },
       },
       orderBy: { createdAt: "desc" },
     });
@@ -174,6 +207,18 @@ export const getProposalsBySupplier: RequestHandler = async (req, res) => {
         tender_id: proposal.tenderId,
         tender_title: proposal.tender?.title ?? null,
         tender_reference_number: proposal.tender?.referenceNumber ?? null,
+        // Additional tender information
+        tender_submit_deadline: proposal.tender?.submitDeadline?.toISOString() ?? null,
+        tender_quires_deadline: proposal.tender?.quiresDeadline?.toISOString() ?? null,
+        tender_expected_budget: proposal.tender?.expectedBudget ?? null,
+        tender_created_at: proposal.tender?.createdAt?.toISOString() ?? null,
+        tender_status_name: proposal.tender?.status?.name ?? null,
+        tender_status_id: proposal.tender?.statusId ?? null,
+        tender_winner_id: proposal.tender?.winnerId ?? null,
+        buyer_company_name: proposal.tender?.buyer?.companyName ?? null,
+        buyer_account_name: proposal.tender?.buyer?.accountName ?? null,
+        domain_name: proposal.tender?.domain?.name ?? null,
+        city_name: proposal.tender?.city?.name ?? null,
       })),
     });
   } catch (error) {
