@@ -56,7 +56,7 @@ export default function Header({ userType, className = '' }: HeaderProps) {
   const buyerNavItems = [
     { label: 'الرئيسية', path: '/buyer/home' },
     { label: 'المناقصات النشطة', path: '/tenders/active' },
-    { label: 'المناقصات المنتهية', path: '/tenders/expired' },
+    { label: 'الاستفسارات', path: '/tenders/expired' },
     { label: 'من نحن', path: '/about' },
     { label: 'اتصل بنا', path: '/contact' }
   ];
