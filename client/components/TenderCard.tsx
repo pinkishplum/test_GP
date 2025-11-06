@@ -6,6 +6,7 @@ import clsx from "clsx";
 import TenderStatusTag, { mapDatabaseStatus } from "@/components/ui/TenderStatusTag";
 import { useState } from "react";
 import WinningSupplierModal from "./WinningSupplierModal";
+import { useProposalStatus } from "@/hooks/useProposalStatus";
 
 interface TenderCardProps {
   tender: Tender;
@@ -39,6 +40,12 @@ export default function TenderCard({
   
   // Modal state
   const [isWinnerModalOpen, setIsWinnerModalOpen] = useState(false);
+
+  // Check proposal status for suppliers
+  const { data: proposalStatus, loading: proposalLoading } = useProposalStatus(
+    tender.id, 
+    currentSupplier?.id || 0
+  );
 
   return (
     <div className={clsx(
@@ -190,13 +197,38 @@ export default function TenderCard({
                 قيد التقييم
               </Button>
             ) : (
-              <Link to={`/tender/${tender.id}/submit-offer`}>
+              // Show appropriate button based on proposal status
+              proposalLoading ? (
                 <Button
-                  className="h-8 px-4 rounded text-sm bg-[#28A745] text-white hover:bg-[#28A745]/90"
+                  disabled
+                  className="h-8 px-4 rounded text-sm bg-gray-400 text-gray-600 cursor-not-allowed"
                 >
-                  تقديم عرض
+                  جاري التحميل...
                 </Button>
-              </Link>
+              ) : proposalStatus?.hasExistingProposal ? (
+                <Link to={`/tender/${tender.id}/submit-offer?update=${proposalStatus.existingProposal?.id}`}>
+                  <Button
+                    className="h-8 px-4 rounded text-sm bg-[#FFA500] text-white hover:bg-[#FF8C00]"
+                  >
+                    تحديث عرضك
+                  </Button>
+                </Link>
+              ) : proposalStatus?.deadlinePassed ? (
+                <Button
+                  disabled
+                  className="h-8 px-4 rounded text-sm bg-gray-400 text-gray-600 cursor-not-allowed"
+                >
+                  انتهى موعد التقديم
+                </Button>
+              ) : (
+                <Link to={`/tender/${tender.id}/submit-offer`}>
+                  <Button
+                    className="h-8 px-4 rounded text-sm bg-[#28A745] text-white hover:bg-[#28A745]/90"
+                  >
+                    تقديم عرض
+                  </Button>
+                </Link>
+              )
             )
           )}
         </div>

@@ -23,13 +23,9 @@ const upload = multer({
   },
 });
 
-interface MulterRequest extends Request {
-  files?: Express.Multer.File[];
-}
-
 export const submitProposalWithFiles: RequestHandler[] = [
   upload.any(),
-  async (req: MulterRequest, res) => {
+  async (req: any, res) => {
     try {
       const {
         tender_id,
@@ -46,6 +42,47 @@ export const submitProposalWithFiles: RequestHandler[] = [
         return res.status(400).json({
           success: false,
           message: "Missing required fields: tender_id, supplier_id, proposal_price",
+        });
+      }
+
+      // Check if tender exists and get its submit deadline
+      const tender = await prisma.tender.findUnique({
+        where: { id: Number(tender_id) },
+        select: { 
+          id: true, 
+          submitDeadline: true,
+          title: true 
+        }
+      });
+
+      if (!tender) {
+        return res.status(404).json({
+          success: false,
+          message: "Tender not found",
+        });
+      }
+
+      // Check if submit deadline has passed
+      if (tender.submitDeadline && new Date() > tender.submitDeadline) {
+        return res.status(400).json({
+          success: false,
+          message: "Submission deadline has passed. No more proposals can be submitted for this tender.",
+        });
+      }
+
+      // Check if supplier already has a proposal for this tender
+      const existingProposal = await prisma.proposal.findFirst({
+        where: {
+          tenderId: Number(tender_id),
+          supplierId: Number(supplier_id),
+        },
+      });
+
+      if (existingProposal) {
+        return res.status(400).json({
+          success: false,
+          message: "You have already submitted a proposal for this tender. You can update your existing proposal instead.",
+          existingProposalId: existingProposal.id,
         });
       }
 
@@ -325,6 +362,178 @@ export const getProposalDetails: RequestHandler = async (req, res) => {
     });
   }
 };
+
+export const checkProposalEligibility: RequestHandler = async (req, res) => {
+  const { tenderId, supplierId } = req.params;
+
+  try {
+    // Check if tender exists and get its submit deadline
+    const tender = await prisma.tender.findUnique({
+      where: { id: Number(tenderId) },
+      select: { 
+        id: true, 
+        submitDeadline: true,
+        title: true 
+      }
+    });
+
+    if (!tender) {
+      return res.status(404).json({
+        success: false,
+        message: "Tender not found",
+      });
+    }
+
+    // Check if submit deadline has passed
+    const deadlinePassed = tender.submitDeadline && new Date() > tender.submitDeadline;
+
+    // Check if supplier already has a proposal for this tender
+    const existingProposal = await prisma.proposal.findFirst({
+      where: {
+        tenderId: Number(tenderId),
+        supplierId: Number(supplierId),
+      },
+      select: {
+        id: true,
+        referenceNumber: true,
+        createdAt: true
+      }
+    });
+
+    res.json({
+      success: true,
+      data: {
+        canSubmit: !deadlinePassed && !existingProposal,
+        canUpdate: !deadlinePassed && !!existingProposal,
+        deadlinePassed,
+        hasExistingProposal: !!existingProposal,
+        existingProposal: existingProposal || null,
+        submitDeadline: tender.submitDeadline,
+        tenderTitle: tender.title
+      }
+    });
+  } catch (error) {
+    console.error("Error in checkProposalEligibility:", error);
+    res.status(500).json({
+      success: false,
+      message: "Error checking proposal eligibility",
+    });
+  }
+};
+
+export const updateProposalWithFiles: RequestHandler[] = [
+  upload.any(),
+  async (req: any, res) => {
+    try {
+      const proposalId = Number(req.params.proposalId);
+      const {
+        proposal_price,
+        company_name,
+        project_description,
+        extra_description,
+      } = req.body;
+
+      const files = (req.files as Express.Multer.File[]) ?? [];
+
+      if (!proposalId) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid proposal ID",
+        });
+      }
+
+      // Get existing proposal with tender info
+      const existingProposal = await prisma.proposal.findUnique({
+        where: { id: proposalId },
+        include: {
+          tender: {
+            select: {
+              id: true,
+              submitDeadline: true,
+              title: true
+            }
+          }
+        }
+      });
+
+      if (!existingProposal) {
+        return res.status(404).json({
+          success: false,
+          message: "Proposal not found",
+        });
+      }
+
+      // Check if submit deadline has passed
+      if (existingProposal.tender.submitDeadline && new Date() > existingProposal.tender.submitDeadline) {
+        return res.status(400).json({
+          success: false,
+          message: "Submission deadline has passed. You can no longer update this proposal.",
+        });
+      }
+
+      const fileData: Record<string, Buffer | null> = {
+        financial_file: null,
+        technical_file: null,
+        company_file: null,
+        extra_file: null,
+      };
+
+      for (const file of files) {
+        if (file.fieldname in fileData) {
+          fileData[file.fieldname] = file.buffer;
+        }
+      }
+
+      // Build update data object - only include fields that are provided
+      const updateData: any = {};
+      
+      if (proposal_price !== undefined) {
+        updateData.proposalPrice = Number(proposal_price);
+      }
+      if (company_name !== undefined) {
+        updateData.companyName = company_name;
+      }
+      if (project_description !== undefined) {
+        updateData.projectDescription = project_description;
+      }
+      if (extra_description !== undefined) {
+        updateData.extraDescription = extra_description;
+      }
+
+      // Only update file fields if new files are provided
+      if (fileData.financial_file) {
+        updateData.financialFile = fileData.financial_file;
+      }
+      if (fileData.technical_file) {
+        updateData.technicalFile = fileData.technical_file;
+      }
+      if (fileData.company_file) {
+        updateData.companyFile = fileData.company_file;
+      }
+      if (fileData.extra_file) {
+        updateData.extraFile = fileData.extra_file;
+      }
+
+      const updatedProposal = await prisma.proposal.update({
+        where: { id: proposalId },
+        data: updateData,
+      });
+
+      res.json({
+        success: true,
+        message: "Proposal updated successfully",
+        proposalId: updatedProposal.id,
+        referenceNumber: updatedProposal.referenceNumber,
+      });
+    } catch (error: any) {
+      console.error("Error in updateProposalWithFiles:", error);
+      res.status(500).json({
+        success: false,
+        message: "Internal server error",
+      });
+    }
+  },
+];
 
 function convertFileKey(fileType: string) {
   switch (fileType) {

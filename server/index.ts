@@ -13,7 +13,7 @@ import { listInquiriesForTender, createInquiry, answerInquiry } from './routes/i
 import { getDomains, getSubDomainsByDomain, getAllSubDomains } from './routes/domains';
 import { getRegions, getCitiesByRegion, getAllCities, getCityById } from './routes/locations';
 import { getTenders, getTenderById, createTender, updateTender, deleteTender, getTendersByDomain, downloadTenderFile1, downloadTenderFile2 } from './routes/tenders';
-import { submitProposalWithFiles, getProposalsForTender, getProposalsBySupplier, downloadProposalFile, getProposalDetails } from './routes/proposals';
+import { submitProposalWithFiles, updateProposalWithFiles, checkProposalEligibility, getProposalsForTender, getProposalsBySupplier, downloadProposalFile, getProposalDetails } from './routes/proposals';
 import { getTendersWithStatus, updateExpiredTenders, finishTender, getTenderStatusStats, getTendersByStatus, awardTender, getAwardedSupplier, runUpdateExpiredTenders } from './routes/tender-status';
 import { getLicenses, getLicenseByCode } from './routes/licenses';
 import { getAllCertificates, getCertificateByCode } from './routes/certificates';
@@ -132,6 +132,8 @@ export function createServer() {
   
   // Proposals routes
   app.post('/api/tenders/:tenderId/proposals', submitProposalWithFiles);
+  app.put('/api/proposals/:proposalId', updateProposalWithFiles);
+  app.get('/api/tenders/:tenderId/suppliers/:supplierId/proposal-eligibility', checkProposalEligibility);
   app.get('/api/tenders/:tenderId/proposals', getProposalsForTender);
   app.get('/api/suppliers/:supplierId/proposals', getProposalsBySupplier);
   app.get('/api/proposals/:proposalId', getProposalDetails);

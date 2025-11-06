@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import Header from '../components/Header';
+import { useProposalStatus } from '@/hooks/useProposalStatus';
 
 export default function TenderDetails() {
   const { id } = useParams();
@@ -8,18 +9,30 @@ export default function TenderDetails() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [userType, setUserType] = useState<'buyer' | 'supplier'>('buyer');
+  const [currentSupplier, setCurrentSupplier] = useState<any>(null);
 
-  // Detect user type based on localStorage
+  // Detect user type and get supplier data
   useEffect(() => {
     const buyerData = localStorage.getItem('currentBuyer');
     const supplierData = localStorage.getItem('currentSupplier') || localStorage.getItem('supplierSession');
     
     if (supplierData && !buyerData) {
       setUserType('supplier');
+      try {
+        setCurrentSupplier(JSON.parse(supplierData));
+      } catch (error) {
+        console.error('Error parsing supplier data:', error);
+      }
     } else {
       setUserType('buyer');
     }
   }, []);
+
+  // Get proposal status for suppliers
+  const { data: proposalStatus, loading: proposalLoading } = useProposalStatus(
+    id || '', 
+    currentSupplier?.id || 0
+  );
 
   // Fetch tender details from backend
   useEffect(() => {
@@ -148,12 +161,46 @@ export default function TenderDetails() {
                     </svg>
                     الاستفسارات
                   </Link>
-                  <Link to={id ? `/tender/${id}/submit-offer` : '#'} className="inline-flex items-center gap-2 px-4 py-2 bg-tawreed-green text-white rounded-lg hover:bg-green-600 transition-colors">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                    </svg>
-                    تقديم عرض
-                  </Link>
+                  
+                  {/* Smart proposal submission button */}
+                  {proposalLoading ? (
+                    <button
+                      disabled
+                      className="inline-flex items-center gap-2 px-4 py-2 bg-gray-400 text-gray-600 rounded-lg cursor-not-allowed"
+                    >
+                      جاري التحميل...
+                    </button>
+                  ) : proposalStatus?.hasExistingProposal ? (
+                    <Link 
+                      to={id ? `/tender/${id}/submit-offer?update=${proposalStatus.existingProposal?.id}` : '#'} 
+                      className="inline-flex items-center gap-2 px-4 py-2 bg-[#FFA500] text-white rounded-lg hover:bg-[#FF8C00] transition-colors"
+                    >
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                      </svg>
+                      تحديث عرضك
+                    </Link>
+                  ) : proposalStatus?.deadlinePassed ? (
+                    <button
+                      disabled
+                      className="inline-flex items-center gap-2 px-4 py-2 bg-gray-400 text-gray-600 rounded-lg cursor-not-allowed"
+                    >
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                      انتهى موعد التقديم
+                    </button>
+                  ) : (
+                    <Link 
+                      to={id ? `/tender/${id}/submit-offer` : '#'} 
+                      className="inline-flex items-center gap-2 px-4 py-2 bg-tawreed-green text-white rounded-lg hover:bg-green-600 transition-colors"
+                    >
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                      </svg>
+                      تقديم عرض
+                    </Link>
+                  )}
                 </>
               )}
             </div>

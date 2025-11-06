@@ -247,6 +247,7 @@ export default function SupplierHomePage() {
               userType="supplier"
               showActions={true}
               className="max-w-md"
+              currentSupplier={supplier}
             />
           </div>
         </div>

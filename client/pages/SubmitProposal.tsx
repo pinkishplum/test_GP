@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate, Link, useLocation } from 'react-router-dom';
 import Header from '../components/Header';
 import { RequiredFile } from '@shared/api';
 
@@ -16,9 +16,15 @@ interface FileUpload {
 export default function SubmitProposal() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const [loading, setLoading] = useState(false);
   const [loadingRequirements, setLoadingRequirements] = useState(true);
   const [tenderTitle, setTenderTitle] = useState('');
+  
+  // Check if this is an update operation
+  const searchParams = new URLSearchParams(location.search);
+  const updateProposalId = searchParams.get('update');
+  const isUpdateMode = Boolean(updateProposalId);
   
   // Form state
   const [offerValue, setOfferValue] = useState('');
@@ -26,6 +32,9 @@ export default function SubmitProposal() {
   
   // File uploads state - will be populated dynamically from backend
   const [files, setFiles] = useState<FileUpload[]>([]);
+  
+  // Existing proposal data for update mode
+  const [existingProposal, setExistingProposal] = useState<any>(null);
 
   useEffect(() => {
     // Check if supplier is logged in
@@ -37,7 +46,31 @@ export default function SubmitProposal() {
 
     // Fetch tender details and dynamic file requirements
     fetchTenderRequirements();
-  }, [navigate, id]);
+    
+    // If in update mode, fetch existing proposal data
+    if (isUpdateMode && updateProposalId) {
+      fetchExistingProposal();
+    }
+  }, [navigate, id, isUpdateMode, updateProposalId]);
+
+  const fetchExistingProposal = async () => {
+    if (!updateProposalId) return;
+    
+    try {
+      const response = await fetch(`/api/proposals/${updateProposalId}`);
+      if (response.ok) {
+        const result = await response.json();
+        if (result.success) {
+          const proposal = result.data;
+          setExistingProposal(proposal);
+          setOfferValue(proposal.proposal_price?.toString() || '');
+          setAdditionalNotes(proposal.extra_description || '');
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching existing proposal:', error);
+    }
+  };
 
   const fetchTenderRequirements = async () => {
     if (!id) return;
@@ -123,13 +156,16 @@ export default function SubmitProposal() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Validate required files
-    const requiredFiles = files.filter(f => f.required);
-    const missingFiles = requiredFiles.filter(f => !f.file);
-    
-    if (missingFiles.length > 0) {
-      alert(`يرجى رفع الملفات المطلوبة: ${missingFiles.map(f => f.name).join(', ')}`);
-      return;
+    // For updates, we don't require all files to be re-uploaded
+    if (!isUpdateMode) {
+      // Validate required files for new proposals
+      const requiredFiles = files.filter(f => f.required);
+      const missingFiles = requiredFiles.filter(f => !f.file);
+      
+      if (missingFiles.length > 0) {
+        alert(`يرجى رفع الملفات المطلوبة: ${missingFiles.map(f => f.name).join(', ')}`);
+        return;
+      }
     }
 
     if (!offerValue) {
@@ -142,12 +178,6 @@ export default function SubmitProposal() {
                         localStorage.getItem('supplierSession') || 
                         localStorage.getItem('currentSupplier');
     
-    console.log('Checking localStorage for supplier data:');
-    console.log('supplier:', localStorage.getItem('supplier'));
-    console.log('supplierSession:', localStorage.getItem('supplierSession'));
-    console.log('currentSupplier:', localStorage.getItem('currentSupplier'));
-    console.log('Final supplierData:', supplierData);
-    
     if (!supplierData) {
       alert('يرجى تسجيل الدخول أولاً');
       navigate('/supplier/signin');
@@ -155,19 +185,25 @@ export default function SubmitProposal() {
     }
 
     const supplier = JSON.parse(supplierData);
-    console.log('Parsed supplier data:', supplier);
-
     setLoading(true);
     
     try {
       // Create FormData for file upload
       const formData = new FormData();
-      formData.append('tender_id', id!);
-      formData.append('supplier_id', supplier.id.toString());
-      formData.append('proposal_price', offerValue);
-      formData.append('extra_description', additionalNotes);
       
-      // Add files to FormData
+      if (isUpdateMode) {
+        // For update, don't add tender_id and supplier_id
+        formData.append('proposal_price', offerValue);
+        formData.append('extra_description', additionalNotes);
+      } else {
+        // For new proposals
+        formData.append('tender_id', id!);
+        formData.append('supplier_id', supplier.id.toString());
+        formData.append('proposal_price', offerValue);
+        formData.append('extra_description', additionalNotes);
+      }
+      
+      // Add files to FormData (only if files are selected)
       files.forEach((fileEntry) => {
         if (fileEntry.file) {
           // Use the file ID or name as the fieldname (backend will determine type)
@@ -179,26 +215,31 @@ export default function SubmitProposal() {
         }
       });
 
-      console.log('Submitting proposal to API...');
+      console.log(isUpdateMode ? 'Updating proposal...' : 'Submitting proposal...');
       
-      // Submit to backend API
-      const response = await fetch(`/api/tenders/${id}/proposals`, {
-        method: 'POST',
-        body: formData // Don't set Content-Type header, let browser set it with boundary
+      // Choose endpoint and method based on operation
+      const endpoint = isUpdateMode 
+        ? `/api/proposals/${updateProposalId}` 
+        : `/api/tenders/${id}/proposals`;
+      const method = isUpdateMode ? 'PUT' : 'POST';
+      
+      const response = await fetch(endpoint, {
+        method: method,
+        body: formData
       });
 
       const result = await response.json();
 
       if (result.success) {
-        alert('تم تقديم العرض بنجاح!');
+        alert(isUpdateMode ? 'تم تحديث العرض بنجاح!' : 'تم تقديم العرض بنجاح!');
         navigate('/supplier/offers');
       } else {
-        throw new Error(result.message || 'فشل في تقديم العرض');
+        throw new Error(result.message || (isUpdateMode ? 'فشل في تحديث العرض' : 'فشل في تقديم العرض'));
       }
       
     } catch (error) {
-      console.error('Error submitting offer:', error);
-      alert('حدث خطأ أثناء تقديم العرض. يرجى المحاولة مرة أخرى.');
+      console.error('Error submitting/updating offer:', error);
+      alert(`حدث خطأ أثناء ${isUpdateMode ? 'تحديث' : 'تقديم'} العرض. يرجى المحاولة مرة أخرى.`);
     } finally {
       setLoading(false);
     }
@@ -218,8 +259,13 @@ export default function SubmitProposal() {
               </svg>
             </Link>
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">تقديم عرض للمناقصة</h1>
+              <h1 className="text-2xl font-bold text-gray-900">
+                {isUpdateMode ? 'تحديث العرض للمناقصة' : 'تقديم عرض للمناقصة'}
+              </h1>
               <p className="text-gray-600">رقم المناقصة: {id}</p>
+              {isUpdateMode && existingProposal && (
+                <p className="text-sm text-blue-600">رقم العرض المرجعي: {existingProposal.reference_number}</p>
+              )}
             </div>
           </div>
           
@@ -287,7 +333,7 @@ export default function SubmitProposal() {
                       disabled={loading}
                       className="flex-1 px-6 py-3 bg-tawreed-green text-white rounded-lg hover:bg-green-600 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed"
                     >
-                      {loading ? 'جاري التقديم...' : 'تقديم العرض'}
+                      {loading ? (isUpdateMode ? 'جاري التحديث...' : 'جاري التقديم...') : (isUpdateMode ? 'تحديث العرض' : 'تقديم العرض')}
                     </button>
                   </div>
                 </div>
@@ -311,7 +357,27 @@ export default function SubmitProposal() {
                     </div>
                   </div>
                 ) : (
-                  <div className="space-y-6">
+                  <div>
+                    {isUpdateMode && existingProposal && (
+                      <div className="mb-6 bg-blue-50 border border-blue-200 rounded-lg p-4">
+                        <div className="flex items-start gap-3">
+                          <svg className="w-5 h-5 text-blue-600 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                          </svg>
+                          <div className="text-sm text-blue-800">
+                            <p className="font-medium mb-1">وضع التحديث:</p>
+                            <p>يمكنك تحديث قيمة العرض والملاحظات ورفع ملفات جديدة. الملفات الموجودة ستبقى كما هي إلا إذا قمت برفع ملفات جديدة لتحل محلها.</p>
+                            {existingProposal.files && (
+                              <p className="mt-2 text-xs">
+                                الملفات الموجودة: {Object.entries(existingProposal.files).filter(([_, exists]) => exists).map(([type, _]) => type).join(', ')}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                    
+                    <div className="space-y-6">
                     {files.map((fileItem) => (
                     <div key={fileItem.id} className="border border-gray-200 rounded-lg p-4">
                       <div className="flex items-center justify-between mb-3">
@@ -380,6 +446,7 @@ export default function SubmitProposal() {
                       )}
                     </div>
                   ))}
+                    </div>
                   </div>
                 )}
               </div>
