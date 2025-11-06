@@ -205,6 +205,13 @@ export default function TenderCard({
                 >
                   جاري التحميل...
                 </Button>
+              ) : proposalStatus?.deadlinePassed ? (
+                <Button
+                  disabled
+                  className="h-8 px-4 rounded text-sm bg-gray-400 text-gray-600 cursor-not-allowed"
+                >
+                  انتهى موعد التقديم
+                </Button>
               ) : proposalStatus?.hasExistingProposal ? (
                 <Link to={`/tender/${tender.id}/submit-offer?update=${proposalStatus.existingProposal?.id}`}>
                   <Button
@@ -213,13 +220,6 @@ export default function TenderCard({
                     تحديث عرضك
                   </Button>
                 </Link>
-              ) : proposalStatus?.deadlinePassed ? (
-                <Button
-                  disabled
-                  className="h-8 px-4 rounded text-sm bg-gray-400 text-gray-600 cursor-not-allowed"
-                >
-                  انتهى موعد التقديم
-                </Button>
               ) : (
                 <Link to={`/tender/${tender.id}/submit-offer`}>
                   <Button

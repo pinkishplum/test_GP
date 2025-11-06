@@ -35,6 +35,9 @@ export default function SubmitProposal() {
   
   // Existing proposal data for update mode
   const [existingProposal, setExistingProposal] = useState<any>(null);
+  
+  // Tender data for deadline validation
+  const [tenderData, setTenderData] = useState<any>(null);
 
   useEffect(() => {
     // Check if supplier is logged in
@@ -52,6 +55,19 @@ export default function SubmitProposal() {
       fetchExistingProposal();
     }
   }, [navigate, id, isUpdateMode, updateProposalId]);
+
+  // Check deadline when tender data is loaded
+  useEffect(() => {
+    if (tenderData && tenderData.tender?.submit_deadline) {
+      const deadline = new Date(tenderData.tender.submit_deadline);
+      const now = new Date();
+      
+      if (now > deadline) {
+        alert('انتهى موعد تقديم العروض لهذه المناقصة');
+        navigate(`/tender/${id}`);
+      }
+    }
+  }, [tenderData, navigate, id]);
 
   const fetchExistingProposal = async () => {
     if (!updateProposalId) return;
@@ -79,17 +95,20 @@ export default function SubmitProposal() {
     try {
       const response = await fetch(`/api/tenders/${id}`);
       if (response.ok) {
-        const tenderData = await response.json();
+        const fetchedTenderData = await response.json();
+        
+        // Store tender data for deadline validation
+        setTenderData(fetchedTenderData);
         
         // Set tender title
-        setTenderTitle(tenderData.title || 'مناقصة');
+        setTenderTitle(fetchedTenderData.title || 'مناقصة');
         
         // Transform backend required files to frontend format
         const dynamicFiles: FileUpload[] = [];
         
-        if (tenderData.requiredFiles && tenderData.requiredFiles.length > 0) {
+        if (fetchedTenderData.requiredFiles && fetchedTenderData.requiredFiles.length > 0) {
           // Use dynamic file requirements from backend
-          dynamicFiles.push(...tenderData.requiredFiles.map((reqFile: RequiredFile) => ({
+          dynamicFiles.push(...fetchedTenderData.requiredFiles.map((reqFile: RequiredFile) => ({
             id: reqFile.file_type,
             name: `${reqFile.file_name}${reqFile.is_required ? ' (إجباري)' : ' (اختياري)'}`,
             file: null,
