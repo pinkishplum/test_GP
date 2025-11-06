@@ -9,15 +9,14 @@ export const listInquiriesForTender: RequestHandler = async (req, res) => {
       where: { tenderId },
       orderBy: { createdAt: "desc" },
       include: {
-        answers: {
+        answer: {
           include: { buyer: true },
-          orderBy: { createdAt: "desc" },
         },
       },
     });
 
     const safe = inquiries.map((inquiry) => {
-      const answer = inquiry.answers?.[0];
+      const answer = inquiry.answer;
       return {
         id: inquiry.id,
         tender_id: inquiry.tenderId,
@@ -96,6 +95,80 @@ export const answerInquiry: RequestHandler = async (req, res) => {
     });
   } catch (error) {
     console.error("❌ Error creating inquiry answer:", error);
+    res.status(500).json({ error: String(error) });
+  }
+};
+
+export const getBuyerInquiries: RequestHandler = async (req, res) => {
+  const buyerId = Number(req.params.buyerId);
+
+  try {
+    // Get all tenders for this buyer with their inquiries
+    const tendersWithInquiries = await prisma.tender.findMany({
+      where: { buyerId },
+      include: {
+        inquiries: {
+          include: {
+            supplier: {
+              select: {
+                id: true,
+                accountName: true,
+                companyName: true,
+              },
+            },
+            answer: {
+              include: {
+                buyer: {
+                  select: {
+                    id: true,
+                    accountName: true,
+                  },
+                },
+              },
+            },
+          },
+          orderBy: { createdAt: 'desc' },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    const result = tendersWithInquiries.map((tender: any) => ({
+      tender: {
+        id: tender.id,
+        title: tender.title,
+        referenceNumber: tender.referenceNumber,
+        createdAt: tender.createdAt?.toISOString?.() ?? tender.createdAt,
+        submitDeadline: tender.submitDeadline?.toISOString?.() ?? tender.submitDeadline,
+        quiresDeadline: tender.quiresDeadline?.toISOString?.() ?? tender.quiresDeadline,
+        statusId: tender.statusId,
+      },
+      inquiries: tender.inquiries.map((inquiry: any) => ({
+        id: inquiry.id,
+        questionText: inquiry.questionText,
+        createdAt: inquiry.createdAt?.toISOString?.() ?? inquiry.createdAt,
+        supplier: {
+          id: inquiry.supplier.id,
+          accountName: inquiry.supplier.accountName,
+          companyName: inquiry.supplier.companyName,
+        },
+        answer: inquiry.answer ? {
+          id: inquiry.answer.id,
+          answerText: inquiry.answer.answerText,
+          createdAt: inquiry.answer.createdAt?.toISOString?.() ?? inquiry.answer.createdAt,
+          buyer: {
+            id: inquiry.answer.buyer.id,
+            accountName: inquiry.answer.buyer.accountName,
+          },
+        } : null,
+      })),
+      totalInquiries: tender.inquiries.length,
+      unansweredInquiries: tender.inquiries.filter((inquiry: any) => !inquiry.answer).length,
+    }));
+
+    res.json(result);
+  } catch (error) {
+    console.error("❌ Error fetching buyer inquiries:", error);
     res.status(500).json({ error: String(error) });
   }
 };

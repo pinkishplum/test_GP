@@ -353,16 +353,21 @@ model Inquiry {
   questionText String    @map("question_text")
   createdAt    DateTime  @default(now()) @map("created_at")
 
-  tender  Tender          @relation(fields: [tenderId], references: [id], onDelete: Cascade)
-  supplier Supplier       @relation(fields: [supplierId], references: [id], onDelete: Cascade)
-  answers  InquiryAnswer[]
+  tender   Tender     @relation(fields: [tenderId], references: [id], onDelete: Cascade)
+  supplier Supplier   @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  
+  // --- THIS IS THE CHANGE ---
+  answer   InquiryAnswer? // Was: answers  InquiryAnswer[]
 
   @@map("Inquiry")
 }
 
 model InquiryAnswer {
   id         Int      @id @default(autoincrement()) @map("id")
-  inquiryId  Int      @map("inquiry_id")
+  
+  // --- THIS IS THE CHANGE ---
+  inquiryId  Int      @unique @map("inquiry_id") // Added @unique
+  
   buyerId    Int      @map("buyer_id")
   answerText String   @map("answer_text")
   createdAt  DateTime @default(now()) @map("created_at")
