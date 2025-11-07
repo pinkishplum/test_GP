@@ -32,6 +32,7 @@ async function seedStatuses() {
     { id: 1, name: "OPEN" },
     { id: 2, name: "AWARDING" },
     { id: 3, name: "FINISHED" },
+    { id: 4, name: "NO_RESPONSE" },
   ];
 
   for (const status of statuses) {

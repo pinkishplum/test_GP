@@ -28,7 +28,7 @@ export default function SmartProposalEvaluator({
     {
       id: 'technical',
       name: 'التقييم الفني',
-      weight: 40,
+      weight: 50,
       score: null,
       maxScore: 100,
       details: [],
@@ -37,25 +37,7 @@ export default function SmartProposalEvaluator({
     {
       id: 'financial',
       name: 'التقييم المالي',
-      weight: 35,
-      score: null,
-      maxScore: 100,
-      details: [],
-      status: 'not-evaluated'
-    },
-    {
-      id: 'experience',
-      name: 'الخبرة والمؤهلات',
-      weight: 15,
-      score: null,
-      maxScore: 100,
-      details: [],
-      status: 'not-evaluated'
-    },
-    {
-      id: 'timeline',
-      name: 'الجدولة الزمنية',
-      weight: 10,
+      weight: 50,
       score: null,
       maxScore: 100,
       details: [],
@@ -73,7 +55,7 @@ export default function SmartProposalEvaluator({
         {
           id: 'technical',
           name: 'التقييم الفني',
-          weight: 40,
+          weight: 50,
           score: 85,
           maxScore: 100,
           details: [
@@ -86,39 +68,13 @@ export default function SmartProposalEvaluator({
         {
           id: 'financial',
           name: 'التقييم المالي',
-          weight: 35,
+          weight: 50,
           score: 78,
           maxScore: 100,
           details: [
             'السعر المقترح ضمن النطاق المتوقع',
             'تفاصيل التكلفة واضحة ومفصلة',
             'يمكن تحسين بعض بنود التسعير'
-          ],
-          status: 'completed'
-        },
-        {
-          id: 'experience',
-          name: 'الخبرة والمؤهلات',
-          weight: 15,
-          score: 92,
-          maxScore: 100,
-          details: [
-            'الشركة لديها خبرة واسعة في مجال المناقصة',
-            'المراجع المقدمة ممتازة',
-            'فريق العمل مؤهل ومناسب للمشروع'
-          ],
-          status: 'completed'
-        },
-        {
-          id: 'timeline',
-          name: 'الجدولة الزمنية',
-          weight: 10,
-          score: 75,
-          maxScore: 100,
-          details: [
-            'الجدول الزمني المقترح منطقي',
-            'يحتاج إلى تعديل طفيف في بعض المراحل',
-            'مراحل التسليم واضحة'
           ],
           status: 'completed'
         }

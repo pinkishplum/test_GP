@@ -10,11 +10,15 @@ interface Inquiry {
   answer_text: string | null;
   answer_at: string | null;
   buyer_name: string | null;
-  supplier?: {
+  supplier: {
     id: number;
-    accountName: string;
-    companyName: string;
-  };
+    account_name: string;
+    company_name: string;
+    account_email: string;
+    account_phone: string;
+    commercial_registration_number: string;
+    city: string | null;
+  } | null;
 }
 
 export default function Quires() {
@@ -175,7 +179,7 @@ export default function Quires() {
                   >
                     <div className="flex items-center justify-between">
                       <div className="text-sm truncate">
-                        {iq.supplier?.companyName || 'مورد غير معروف'}
+                        {userType === 'buyer' || (userType === 'supplier' && currentUser?.id === iq.supplier?.id) ? (iq.supplier?.company_name || 'مورد غير معروف') : 'مورد غير معروف'}
                       </div>
                       <div className="flex flex-col items-end">
                         <div className="text-xs">
@@ -204,7 +208,7 @@ export default function Quires() {
                   {inquiries.map((iq) => (
                     <div key={iq.id} className={`${activeId === iq.id ? '' : 'hidden'}`}>
                       <div className="text-right text-sm text-gray-600 mb-3">
-                        <span>من: {iq.supplier?.companyName || 'مورد غير معروف'}</span>
+                        <span>من: {userType === 'buyer' || (userType === 'supplier' && currentUser?.id === iq.supplier?.id) ? (iq.supplier?.company_name || 'مورد غير معروف') : 'مورد غير معروف'}</span>
                         <span className="mx-2">—</span>
                         <span>{new Date(iq.created_at).toLocaleDateString('ar-SA', {
                           year: 'numeric',
@@ -219,6 +223,40 @@ export default function Quires() {
                         <h5 className="font-medium text-gray-800 mb-2">الاستفسار:</h5>
                         <p className="text-gray-700">{iq.question_text}</p>
                       </div>
+
+                      {iq.supplier && (userType === 'buyer' || (userType === 'supplier' && currentUser?.id === iq.supplier?.id)) && (
+                        <div className="mt-4 p-4 bg-blue-50 rounded text-right border border-blue-200">
+                          <h5 className="font-medium text-blue-900 mb-3">معلومات الموردين:</h5>
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div className="text-sm">
+                              <span className="text-gray-600">اسم الحساب: </span>
+                              <span className="font-medium text-gray-900">{iq.supplier.account_name}</span>
+                            </div>
+                            <div className="text-sm">
+                              <span className="text-gray-600">اسم الشركة: </span>
+                              <span className="font-medium text-gray-900">{iq.supplier.company_name}</span>
+                            </div>
+                            <div className="text-sm">
+                              <span className="text-gray-600">البريد الإلكتروني: </span>
+                              <span className="font-medium text-gray-900 dir-ltr">{iq.supplier.account_email}</span>
+                            </div>
+                            <div className="text-sm">
+                              <span className="text-gray-600">الهاتف: </span>
+                              <span className="font-medium text-gray-900 dir-ltr">{iq.supplier.account_phone}</span>
+                            </div>
+                            <div className="text-sm">
+                              <span className="text-gray-600">رقم التسجيل التجاري: </span>
+                              <span className="font-medium text-gray-900">{iq.supplier.commercial_registration_number}</span>
+                            </div>
+                            {iq.supplier.city && (
+                              <div className="text-sm">
+                                <span className="text-gray-600">المدينة: </span>
+                                <span className="font-medium text-gray-900">{iq.supplier.city}</span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
 
                       {iq.answer_text && (
                         <div className="mt-4 p-4 bg-green-50 rounded text-right border-r-4 border-green-500">
@@ -295,7 +333,7 @@ export default function Quires() {
                     <span className="font-medium text-blue-900">معلومة</span>
                   </div>
                   <p className="text-sm text-blue-800 mr-8">
-                    هذه الاستفسارات والإجابات مرئية لجميع الموردين. للاستفسارات الخاصة، استخدم نظام المحادثة الخاص.
+                    هذه الاستفسارات والإجابات مرئية لجميع الموردين. .
                   </p>
                 </div>
               )}

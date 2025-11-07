@@ -10,6 +10,8 @@ export default function TenderDetails() {
   const [error, setError] = useState<string | null>(null);
   const [userType, setUserType] = useState<'buyer' | 'supplier'>('buyer');
   const [currentSupplier, setCurrentSupplier] = useState<any>(null);
+  const [inquiriesCount, setInquiriesCount] = useState<number>(0);
+  const [proposalsCount, setProposalsCount] = useState<number>(0);
 
   // Detect user type and get supplier data
   useEffect(() => {
@@ -53,6 +55,51 @@ export default function TenderDetails() {
         console.log('Licenses:', data.licenses); // Debug log
         console.log('Certificates:', data.certificates); // Debug log
         console.log('Tender domain name:', data.tender?.domain_name); // Debug log
+        
+        // Fetch inquiries count for this tender
+        try {
+          const inquiriesResponse = await fetch(`/api/tenders/${id}/inquiries`);
+          if (inquiriesResponse.ok) {
+            const inquiries = await inquiriesResponse.json();
+            console.log('Inquiries response:', inquiries);
+            console.log('Inquiries count:', inquiries.length);
+            setInquiriesCount(inquiries.length);
+          }
+        } catch (inquiriesError) {
+          console.error('Error fetching inquiries count:', inquiriesError);
+          setInquiriesCount(0);
+        }
+
+        // Fetch proposals/offers count for this tender
+        try {
+          const proposalsResponse = await fetch(`/api/tenders/${id}/proposals`);
+          if (proposalsResponse.ok) {
+            const proposals = await proposalsResponse.json();
+            console.log('Proposals response:', proposals);
+            console.log('Proposals response type:', typeof proposals);
+            console.log('Is array?', Array.isArray(proposals));
+            
+            // Handle different response formats
+            let count = 0;
+            if (Array.isArray(proposals)) {
+              count = proposals.length;
+            } else if (proposals.proposals && Array.isArray(proposals.proposals)) {
+              count = proposals.proposals.length;
+            } else if (proposals.data && Array.isArray(proposals.data)) {
+              count = proposals.data.length;
+            }
+            
+            console.log('Proposals count:', count);
+            setProposalsCount(count);
+          } else {
+            console.log('Proposals response not ok:', proposalsResponse.status);
+            setProposalsCount(0);
+          }
+        } catch (proposalsError) {
+          console.error('Error fetching proposals count:', proposalsError);
+          setProposalsCount(0);
+        }
+        
         setTenderData(data);
       } catch (err) {
         console.error('Error fetching tender details:', err);
@@ -379,7 +426,7 @@ export default function TenderDetails() {
                 <div className="w-12 h-12 bg-yellow-50 rounded-lg flex items-center justify-center text-2xl">📄</div>
                 <div>
                   <p className="text-sm text-gray-500">العروض المقدمة</p>
-                  <p className="text-xl font-bold">{tender.stats?.offersCount || 0}</p>
+                  <p className="text-xl font-bold">{proposalsCount}</p>
                 </div>
               </div>
             </div>
@@ -391,7 +438,7 @@ export default function TenderDetails() {
               <div>
                 <p className="text-sm text-gray-500">عدد الاستفسارات</p>
                 <Link to={id ? `/tender/${id}/quires` : '#'} className="text-xl font-bold text-tawreed-green hover:underline">
-                  {tender.stats?.inquiriesCount || 0}
+                  {inquiriesCount}
                 </Link>
               </div>
             </div>

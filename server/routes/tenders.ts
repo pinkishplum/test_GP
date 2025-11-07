@@ -32,7 +32,7 @@ const fullTenderInclude = {
   requiredFiles: true,
 };
 
-const mapTenderSummary = (tender: Awaited<ReturnType<typeof prisma.tender.findFirst>>) => {
+const mapTenderSummary = (tender: Awaited<ReturnType<typeof prisma.tender.findUnique>> & { domain: any; buyer: any; city: any; status: any; tenderSubDomains: any[] } | null) => {
   if (!tender) {
     return null;
   }
@@ -81,7 +81,10 @@ export const getTenders: RequestHandler = async (req, res) => {
   const expectedMin = req.query.expected_min ? Number(req.query.expected_min) : undefined;
   const expectedMax = req.query.expected_max ? Number(req.query.expected_max) : undefined;
 
-  const where: Parameters<typeof prisma.tender.findMany>[0]["where"] = {};
+  const where: Parameters<typeof prisma.tender.findMany>[0]["where"] = {
+    // Always exclude NO_RESPONSE (status 4) tenders from public views
+    statusId: { not: 4 },
+  };
 
   if (buyerId) {
     where.buyerId = buyerId;
@@ -246,8 +249,8 @@ export const createTender: RequestHandler = async (req, res) => {
   }
 
   const files = (req as MulterRequest).files;
-  const file1Data = files?.file1?.[0]?.buffer ?? null;
-  const file2Data = files?.file2?.[0]?.buffer ?? null;
+  const file1Data = files?.file1?.[0]?.buffer ? new Uint8Array(files.file1[0].buffer) : null;
+  const file2Data = files?.file2?.[0]?.buffer ? new Uint8Array(files.file2[0].buffer) : null;
   const file1Name = files?.file1?.[0]?.originalname ?? null;
   const file2Name = files?.file2?.[0]?.originalname ?? null;
 
@@ -418,7 +421,11 @@ export const getTendersByDomain: RequestHandler = async (req, res) => {
 
   try {
     const tenders = await prisma.tender.findMany({
-      where: { domainId },
+      where: { 
+        domainId,
+        // Always exclude NO_RESPONSE (status 4) tenders from public views
+        statusId: { not: 4 },
+      },
       include: tenderBaseInclude,
       orderBy: { createdAt: "desc" },
     });

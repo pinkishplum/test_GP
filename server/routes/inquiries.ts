@@ -9,14 +9,36 @@ export const listInquiriesForTender: RequestHandler = async (req, res) => {
       where: { tenderId },
       orderBy: { createdAt: "desc" },
       include: {
-        answer: {
-          include: { buyer: true },
+        supplier: {
+          select: {
+            id: true,
+            accountName: true,
+            companyName: true,
+            accountEmail: true,
+            accountPhone: true,
+            commercialRegistrationNumber: true,
+            city: {
+              select: {
+                name: true,
+              },
+            },
+          },
         },
       },
     });
 
-    const safe = inquiries.map((inquiry) => {
-      const answer = inquiry.answer;
+    // Fetch answers separately for each inquiry
+    const inquiriesWithAnswers = await Promise.all(
+      inquiries.map(async (inquiry) => {
+        const answer = await prisma.inquiryAnswer.findFirst({
+          where: { inquiryId: inquiry.id },
+          include: { buyer: true },
+        });
+        return { inquiry, answer };
+      })
+    );
+
+    const safe = inquiriesWithAnswers.map(({ inquiry, answer }) => {
       return {
         id: inquiry.id,
         tender_id: inquiry.tenderId,
@@ -25,6 +47,15 @@ export const listInquiriesForTender: RequestHandler = async (req, res) => {
         answer_text: answer?.answerText ?? null,
         answer_at: answer?.createdAt?.toISOString?.() ?? answer?.createdAt ?? null,
         buyer_name: answer?.buyer?.accountName ?? null,
+        supplier: inquiry.supplier ? {
+          id: inquiry.supplier.id,
+          account_name: inquiry.supplier.accountName,
+          company_name: inquiry.supplier.companyName,
+          account_email: inquiry.supplier.accountEmail,
+          account_phone: inquiry.supplier.accountPhone,
+          commercial_registration_number: inquiry.supplier.commercialRegistrationNumber,
+          city: inquiry.supplier.city?.name ?? null,
+        } : null,
       };
     });
 
@@ -116,16 +147,6 @@ export const getBuyerInquiries: RequestHandler = async (req, res) => {
                 companyName: true,
               },
             },
-            answer: {
-              include: {
-                buyer: {
-                  select: {
-                    id: true,
-                    accountName: true,
-                  },
-                },
-              },
-            },
           },
           orderBy: { createdAt: 'desc' },
         },
@@ -133,37 +154,57 @@ export const getBuyerInquiries: RequestHandler = async (req, res) => {
       orderBy: { createdAt: 'desc' },
     });
 
-    const result = tendersWithInquiries.map((tender: any) => ({
-      tender: {
-        id: tender.id,
-        title: tender.title,
-        referenceNumber: tender.referenceNumber,
-        createdAt: tender.createdAt?.toISOString?.() ?? tender.createdAt,
-        submitDeadline: tender.submitDeadline?.toISOString?.() ?? tender.submitDeadline,
-        quiresDeadline: tender.quiresDeadline?.toISOString?.() ?? tender.quiresDeadline,
-        statusId: tender.statusId,
-      },
-      inquiries: tender.inquiries.map((inquiry: any) => ({
-        id: inquiry.id,
-        questionText: inquiry.questionText,
-        createdAt: inquiry.createdAt?.toISOString?.() ?? inquiry.createdAt,
-        supplier: {
-          id: inquiry.supplier.id,
-          accountName: inquiry.supplier.accountName,
-          companyName: inquiry.supplier.companyName,
+    const result = await Promise.all(tendersWithInquiries.map(async (tender: any) => {
+      // Fetch answers for all inquiries in this tender
+      const inquiriesWithAnswers = await Promise.all(
+        tender.inquiries.map(async (inquiry: any) => {
+          const answer = await prisma.inquiryAnswer.findFirst({
+            where: { inquiryId: inquiry.id },
+            include: {
+              buyer: {
+                select: {
+                  id: true,
+                  accountName: true,
+                },
+              },
+            },
+          });
+          return { inquiry, answer };
+        })
+      );
+
+      return {
+        tender: {
+          id: tender.id,
+          title: tender.title,
+          referenceNumber: tender.referenceNumber,
+          createdAt: tender.createdAt?.toISOString?.() ?? tender.createdAt,
+          submitDeadline: tender.submitDeadline?.toISOString?.() ?? tender.submitDeadline,
+          quiresDeadline: tender.quiresDeadline?.toISOString?.() ?? tender.quiresDeadline,
+          statusId: tender.statusId,
         },
-        answer: inquiry.answer ? {
-          id: inquiry.answer.id,
-          answerText: inquiry.answer.answerText,
-          createdAt: inquiry.answer.createdAt?.toISOString?.() ?? inquiry.answer.createdAt,
-          buyer: {
-            id: inquiry.answer.buyer.id,
-            accountName: inquiry.answer.buyer.accountName,
+        inquiries: inquiriesWithAnswers.map(({ inquiry, answer }: any) => ({
+          id: inquiry.id,
+          questionText: inquiry.questionText,
+          createdAt: inquiry.createdAt?.toISOString?.() ?? inquiry.createdAt,
+          supplier: {
+            id: inquiry.supplier.id,
+            accountName: inquiry.supplier.accountName,
+            companyName: inquiry.supplier.companyName,
           },
-        } : null,
-      })),
-      totalInquiries: tender.inquiries.length,
-      unansweredInquiries: tender.inquiries.filter((inquiry: any) => !inquiry.answer).length,
+          answer: answer ? {
+            id: answer.id,
+            answerText: answer.answerText,
+            createdAt: answer.createdAt?.toISOString?.() ?? answer.createdAt,
+            buyer: {
+              id: answer.buyer.id,
+              accountName: answer.buyer.accountName,
+            },
+          } : null,
+        })),
+        totalInquiries: tender.inquiries.length,
+        unansweredInquiries: inquiriesWithAnswers.filter((item: any) => !item.answer).length,
+      };
     }));
 
     res.json(result);

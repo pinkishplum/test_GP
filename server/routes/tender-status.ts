@@ -5,12 +5,14 @@ export const TENDER_STATUS = {
   OPEN: 1,
   AWARDING: 2,
   FINISHED: 3,
+  NO_RESPONSE: 4,
 } as const;
 
 export const STATUS_NAMES = {
   1: "OPEN",
   2: "AWARDING",
   3: "FINISHED",
+  4: "NO_RESPONSE",
 } as const;
 
 export const getTendersWithStatus: RequestHandler = async (_req, res) => {
@@ -65,6 +67,45 @@ export const runUpdateExpiredTenders = async (): Promise<number> => {
     },
     data: {
       statusId: TENDER_STATUS.AWARDING,
+    },
+  });
+
+  return result.count;
+};
+
+/**
+ * Mark tenders as NO_RESPONSE if their submission deadline has passed and they have no proposals
+ */
+export const markTendersWithNoResponseAsStatus4 = async (): Promise<number> => {
+  // Find all tenders that are OPEN, past deadline, and have no proposals
+  const tendersWithoutProposals = await prisma.tender.findMany({
+    where: {
+      statusId: TENDER_STATUS.OPEN,
+      submitDeadline: {
+        lte: new Date(),
+      },
+    },
+    include: {
+      _count: {
+        select: { proposals: true },
+      },
+    },
+  });
+
+  const tenderIdsWithNoProposals = tendersWithoutProposals
+    .filter((tender) => tender._count.proposals === 0)
+    .map((tender) => tender.id);
+
+  if (tenderIdsWithNoProposals.length === 0) {
+    return 0;
+  }
+
+  const result = await prisma.tender.updateMany({
+    where: {
+      id: { in: tenderIdsWithNoProposals },
+    },
+    data: {
+      statusId: TENDER_STATUS.NO_RESPONSE,
     },
   });
 
@@ -265,10 +306,10 @@ export const getAwardedSupplier: RequestHandler = async (req, res) => {
 export const getTendersByStatus: RequestHandler = async (req, res) => {
   const statusId = Number(req.params.statusId);
 
-  if (![TENDER_STATUS.OPEN, TENDER_STATUS.AWARDING, TENDER_STATUS.FINISHED].includes(statusId)) {
+  if (![TENDER_STATUS.OPEN, TENDER_STATUS.AWARDING, TENDER_STATUS.FINISHED, TENDER_STATUS.NO_RESPONSE].includes(statusId as any)) {
     return res.status(400).json({
       success: false,
-      message: "Invalid status ID. Must be 1 (OPEN), 2 (AWARDING), or 3 (FINISHED)",
+      message: "Invalid status ID. Must be 1 (OPEN), 2 (AWARDING), 3 (FINISHED), or 4 (NO_RESPONSE)",
     });
   }
 

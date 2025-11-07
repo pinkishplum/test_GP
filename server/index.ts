@@ -14,7 +14,7 @@ import { getDomains, getSubDomainsByDomain, getAllSubDomains } from './routes/do
 import { getRegions, getCitiesByRegion, getAllCities, getCityById } from './routes/locations';
 import { getTenders, getTenderById, createTender, updateTender, deleteTender, getTendersByDomain, downloadTenderFile1, downloadTenderFile2 } from './routes/tenders';
 import { submitProposalWithFiles, updateProposalWithFiles, checkProposalEligibility, getProposalsForTender, getProposalsBySupplier, downloadProposalFile, getProposalDetails } from './routes/proposals';
-import { getTendersWithStatus, updateExpiredTenders, finishTender, getTenderStatusStats, getTendersByStatus, awardTender, getAwardedSupplier, runUpdateExpiredTenders } from './routes/tender-status';
+import { getTendersWithStatus, updateExpiredTenders, finishTender, getTenderStatusStats, getTendersByStatus, awardTender, getAwardedSupplier, runUpdateExpiredTenders, markTendersWithNoResponseAsStatus4 } from './routes/tender-status';
 import { getLicenses, getLicenseByCode } from './routes/licenses';
 import { getAllCertificates, getCertificateByCode } from './routes/certificates';
 import registrationsRouter from './routes/registrations';
@@ -190,17 +190,27 @@ export function createServer() {
       console.log("✅ Database initialized, running expired-tenders check on startup...");
 
       // Run once immediately to catch any expired tenders
-      runUpdateExpiredTenders()
-        .then((count) => console.log(`⏱ Startup expired-tenders runner updated ${count} tenders`))
-        .catch((err) => console.error("❌ Error running startup expired-tenders runner:", err));
+      Promise.all([
+        runUpdateExpiredTenders(),
+        markTendersWithNoResponseAsStatus4(),
+      ])
+        .then(([expiredCount, noResponseCount]) => {
+          console.log(`⏱ Startup runner: updated ${expiredCount} tenders to AWARDING, marked ${noResponseCount} tenders as NO_RESPONSE`);
+        })
+        .catch((err) => console.error("❌ Error running startup status check:", err));
 
       // Schedule periodic runner. Interval configurable via EXPIRED_TENDERS_INTERVAL_MINUTES (default 5 minutes)
       const intervalMinutes = Number(process.env.EXPIRED_TENDERS_INTERVAL_MINUTES || '5');
       const intervalMs = Math.max(1, intervalMinutes) * 60 * 1000;
       setInterval(() => {
-        runUpdateExpiredTenders()
-          .then((count) => console.log(`⏱ Periodic expired-tenders runner updated ${count} tenders`))
-          .catch((err) => console.error("❌ Error running periodic expired-tenders runner:", err));
+        Promise.all([
+          runUpdateExpiredTenders(),
+          markTendersWithNoResponseAsStatus4(),
+        ])
+          .then(([expiredCount, noResponseCount]) => {
+            console.log(`⏱ Periodic runner: updated ${expiredCount} tenders to AWARDING, marked ${noResponseCount} tenders as NO_RESPONSE`);
+          })
+          .catch((err) => console.error("❌ Error running periodic status check:", err));
       }, intervalMs);
     })
     .catch((error) => {
