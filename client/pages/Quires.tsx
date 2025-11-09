@@ -183,7 +183,7 @@ export default function Quires() {
                       </div>
                       <div className="flex flex-col items-end">
                         <div className="text-xs">
-                          {new Date(iq.created_at).toLocaleDateString('ar-SA')}
+                          {new Date(iq.created_at).toLocaleDateString('en-US', { calendar: 'gregory' })}
                         </div>
                         {iq.answer_text ? (
                           <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded-full mt-1">
@@ -210,12 +210,13 @@ export default function Quires() {
                       <div className="text-right text-sm text-gray-600 mb-3">
                         <span>من: {userType === 'buyer' || (userType === 'supplier' && currentUser?.id === iq.supplier?.id) ? (iq.supplier?.company_name || 'مورد غير معروف') : 'مورد غير معروف'}</span>
                         <span className="mx-2">—</span>
-                        <span>{new Date(iq.created_at).toLocaleDateString('ar-SA', {
+                        <span>{new Date(iq.created_at).toLocaleDateString('en-US', {
                           year: 'numeric',
                           month: 'long',
                           day: 'numeric',
                           hour: '2-digit',
-                          minute: '2-digit'
+                          minute: '2-digit',
+                          calendar: 'gregory'
                         })}</span>
                       </div>
                       
@@ -264,12 +265,13 @@ export default function Quires() {
                           <p className="text-green-700 mb-2">{iq.answer_text}</p>
                           {iq.answer_at && (
                             <div className="text-sm text-green-600">
-                              تم الرد بواسطة: {iq.buyer_name} في {new Date(iq.answer_at).toLocaleDateString('ar-SA', {
+                              تم الرد بواسطة: {iq.buyer_name} في {new Date(iq.answer_at).toLocaleDateString('en-US', {
                                 year: 'numeric',
                                 month: 'long', 
                                 day: 'numeric',
                                 hour: '2-digit',
-                                minute: '2-digit'
+                                minute: '2-digit',
+                                calendar: 'gregory'
                               })}
                             </div>
                           )}

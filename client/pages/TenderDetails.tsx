@@ -392,7 +392,7 @@ export default function TenderDetails() {
                     <p className="text-gray-900 font-medium">{activity.message}</p>
                     <p className="text-sm text-gray-600 mt-1">
                       {activity.company && `${activity.company} - `}
-                      {new Date(activity.timestamp).toLocaleString('ar-SA', {
+                      {new Date(activity.timestamp).toLocaleString('en-US', {
                         hour: '2-digit',
                         minute: '2-digit',
                         day: '2-digit',

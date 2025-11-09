@@ -162,7 +162,7 @@ export default function BuyerHome() {
                   ) : statsError ? (
                     <span className="text-red-500 text-sm">خطأ</span>
                   ) : (
-                    stats.totalProposals.toLocaleString('ar-SA')
+                    stats.totalProposals.toLocaleString('en-US')
                   )}
                 </div>
                 <div className="text-xs text-gray-500">إجمالي العروض على مناقصاتك</div>
@@ -184,7 +184,7 @@ export default function BuyerHome() {
                   ) : statsError ? (
                     <span className="text-red-500 text-sm">خطأ</span>
                   ) : (
-                    stats.awardedTenders.toLocaleString('ar-SA')
+                    stats.awardedTenders.toLocaleString('en-US')
                   )}
                 </div>
                 <div className="text-xs text-gray-500">مناقصاتك المكتملة والمرسّاة</div>
@@ -206,7 +206,7 @@ export default function BuyerHome() {
                   ) : statsError ? (
                     <span className="text-red-500 text-sm">خطأ</span>
                   ) : (
-                    stats.activeTenders.toLocaleString('ar-SA')
+                    stats.activeTenders.toLocaleString('en-US')
                   )}
                 </div>
                 <div className="text-xs text-gray-500">مناقصاتك قيد الاستقبال</div>
@@ -229,7 +229,7 @@ export default function BuyerHome() {
                   ) : statsError ? (
                     <span className="text-red-500 text-sm">خطأ</span>
                   ) : (
-                    stats.activeSuppliers.toLocaleString('ar-SA')
+                    stats.activeSuppliers.toLocaleString('en-US')
                   )}
                 </div>
                 <div className="text-xs text-gray-500">موردين قدموا عروض لمناقصاتك</div>

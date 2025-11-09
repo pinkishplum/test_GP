@@ -92,15 +92,16 @@ export default function TenderOffers() {
   const formatProposalForUI = (proposal: Proposal, index: number) => {
     // Format the price properly
     const formattedPrice = proposal.proposal_price 
-      ? `${Number(proposal.proposal_price).toLocaleString('ar-SA')} ريال`
+      ? `${Number(proposal.proposal_price).toLocaleString('en-US')} ريال`
       : 'غير محدد';
 
     // Format the date properly
     const formattedDate = proposal.created_at 
-      ? new Date(proposal.created_at).toLocaleDateString('ar-SA', {
+      ? new Date(proposal.created_at).toLocaleDateString('en-US', {
           year: 'numeric',
           month: '2-digit',
-          day: '2-digit'
+          day: '2-digit',
+          calendar: 'gregory'
         })
       : 'غير محدد';
 
@@ -287,7 +288,7 @@ export default function TenderOffers() {
                   </svg>
                 </div>
                 <p className="text-sm text-gray-500 mb-1">
-                  {tenderInfo?.tender?.submit_deadline ? new Date(tenderInfo.tender.submit_deadline).toLocaleDateString('ar-SA') : 'خطأ في التحميل'}
+                  {tenderInfo?.tender?.submit_deadline ? new Date(tenderInfo.tender.submit_deadline).toLocaleDateString('en-US', { calendar: 'gregory' }) : 'خطأ في التحميل'}
                 </p>
                 <p className="font-semibold">تاريخ الانتهاء</p>
               </div>
@@ -301,7 +302,7 @@ export default function TenderOffers() {
                 </div>
                 <p className="text-sm text-gray-500 mb-1">
                   {tenderInfo?.tender?.expected_budget ? 
-                    `${Number(tenderInfo.tender.expected_budget).toLocaleString('ar-SA')} ريال` : 
+                    `${Number(tenderInfo.tender.expected_budget).toLocaleString('en-US')} ريال` : 
                     'غير محدد'}
                 </p>
                 <p className="font-semibold">ميزانية المناقصة</p>

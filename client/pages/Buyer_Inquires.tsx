@@ -172,7 +172,7 @@ export default function Buyer_Inquires() {
                       <h3 className="text-lg font-semibold text-gray-900 mb-2">{tenderData.tender.title}</h3>
                       <div className="flex items-center gap-4 text-sm text-gray-600">
                         <span>الرقم المرجعي: #{tenderData.tender.referenceNumber}</span>
-                        <span>تاريخ النشر: {new Date(tenderData.tender.createdAt).toLocaleDateString('ar-SA')}</span>
+                        <span>تاريخ النشر: {new Date(tenderData.tender.createdAt).toLocaleDateString('en-US', { calendar: 'gregory' })}</span>
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
@@ -213,7 +213,7 @@ export default function Buyer_Inquires() {
                       <div>
                         <div className="text-sm font-medium text-gray-900">
                           {tenderData.inquiries.length > 0 ? 
-                            new Date(tenderData.inquiries[0].createdAt).toLocaleDateString('ar-SA') : 
+                            new Date(tenderData.inquiries[0].createdAt).toLocaleDateString('en-US', { calendar: 'gregory' }) : 
                             'لا يوجد'
                           }
                         </div>
@@ -228,7 +228,7 @@ export default function Buyer_Inquires() {
                       <span className="text-gray-600">موعد انتهاء الاستفسارات: </span>
                       <span className="font-medium text-gray-900">
                         {tenderData.tender.quiresDeadline ? 
-                          new Date(tenderData.tender.quiresDeadline).toLocaleDateString('ar-SA') : 
+                          new Date(tenderData.tender.quiresDeadline).toLocaleDateString('en-US', { calendar: 'gregory' }) : 
                           'غير محدد'
                         }
                       </span>
@@ -237,7 +237,7 @@ export default function Buyer_Inquires() {
                       <span className="text-gray-600">موعد انتهاء تقديم العروض: </span>
                       <span className="font-medium text-gray-900">
                         {tenderData.tender.submitDeadline ? 
-                          new Date(tenderData.tender.submitDeadline).toLocaleDateString('ar-SA') : 
+                          new Date(tenderData.tender.submitDeadline).toLocaleDateString('en-US', { calendar: 'gregory' }) : 
                           'غير محدد'
                         }
                       </span>
@@ -255,7 +255,7 @@ export default function Buyer_Inquires() {
                               <div className="flex-1">
                                 <p className="text-sm text-gray-800 mb-1">{inquiry.questionText}</p>
                                 <p className="text-xs text-gray-500">
-                                  من: {inquiry.supplier.companyName} - {new Date(inquiry.createdAt).toLocaleDateString('ar-SA')}
+                                  من: {inquiry.supplier.companyName} - {new Date(inquiry.createdAt).toLocaleDateString('en-US', { calendar: 'gregory' })}
                                 </p>
                               </div>
                               {!inquiry.answer && (
@@ -268,7 +268,7 @@ export default function Buyer_Inquires() {
                               <div className="mt-2 p-3 bg-green-50 border-l-4 border-green-400 rounded">
                                 <p className="text-sm text-gray-800 mb-1">{inquiry.answer.answerText}</p>
                                 <p className="text-xs text-gray-500">
-                                  تم الرد بواسطة: {inquiry.answer.buyer.accountName} - {new Date(inquiry.answer.createdAt).toLocaleDateString('ar-SA')}
+                                  تم الرد بواسطة: {inquiry.answer.buyer.accountName} - {new Date(inquiry.answer.createdAt).toLocaleDateString('en-US', { calendar: 'gregory' })}
                                 </p>
                               </div>
                             )}
@@ -309,7 +309,7 @@ export default function Buyer_Inquires() {
                     </div>
 
                     <div className="text-sm text-gray-500">
-                      آخر تحديث: {new Date(tenderData.tender.createdAt).toLocaleDateString('ar-SA')}
+                      آخر تحديث: {new Date(tenderData.tender.createdAt).toLocaleDateString('en-US', { calendar: 'gregory' })}
                     </div>
                   </div>
                 </div>

@@ -120,7 +120,7 @@ export default function AwardedSupplier() {
           </div>
           <h1 className="text-3xl font-bold text-tawreed-text-dark mb-2">تم اعتماد المورد الفائز</h1>
           <p className="text-gray-500">المناقصة: {tender.title}</p>
-          <p className="text-sm text-gray-400 mt-2">تم الاعتماد في: {new Date(tender.finished_at).toLocaleDateString('ar-SA')}</p>
+          <p className="text-sm text-gray-400 mt-2">تم الاعتماد في: {new Date(tender.finished_at).toLocaleDateString('en-US', { calendar: 'gregory' })}</p>
         </div>
 
         {/* Card */}

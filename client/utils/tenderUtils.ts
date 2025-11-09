@@ -82,7 +82,7 @@ export function transformTenderForDisplay(dbTender: any, companyName?: string): 
     region: dbTender.region_name || 'غير محدد',
     cityId: dbTender.city_table_id || dbTender.city_id || null,
     regionId: dbTender.region_id || null,
-    budget: dbTender.expected_budget ? `${parseFloat(dbTender.expected_budget).toLocaleString('ar-SA')} ريال` : 'غير محدد',
+    budget: dbTender.expected_budget ? `${parseFloat(dbTender.expected_budget).toLocaleString('en-US')} ريال` : 'غير محدد',
     publishDate: formatArabicDate(dbTender.created_at),
     offerDeadline: formatArabicDate(dbTender.submit_deadline),
     inquiryDeadline: formatArabicDate(dbTender.quires_deadline),

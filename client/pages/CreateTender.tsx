@@ -54,6 +54,12 @@ export default function CreateTender() {
   const [currentBuyer, setCurrentBuyer] = useState<any>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  // Get today's date in YYYY-MM-DD format for min date validation
+  const getTodayDate = () => {
+    const today = new Date();
+    return today.toISOString().split('T')[0];
+  };
+
   // Check buyer authentication
   useEffect(() => {
     const buyerData = localStorage.getItem('currentBuyer');
@@ -242,6 +248,27 @@ export default function CreateTender() {
       return;
     }
 
+    // Validate dates are not in the past
+    const today = new Date();
+    const enquiryDateTime = new Date(`${enquiryEndDate} ${enquiryEndTime}`);
+    const bidOpenDateTime = new Date(`${bidOpenDate} ${bidOpenTime}`);
+
+    if (enquiryDateTime <= today) {
+      alert('تاريخ انتهاء الاستفسارات يجب أن يكون في المستقبل');
+      return;
+    }
+
+    if (bidOpenDateTime <= today) {
+      alert('تاريخ فتح العروض يجب أن يكون في المستقبل');
+      return;
+    }
+
+    // Validate bid open date is after enquiry end date
+    if (bidOpenDateTime <= enquiryDateTime) {
+      alert('تاريخ فتح العروض يجب أن يكون بعد تاريخ انتهاء الاستفسارات');
+      return;
+    }
+
     try {
       setSubmitting(true);
       
@@ -362,6 +389,7 @@ export default function CreateTender() {
                         type="date" 
                         value={enquiryEndDate} 
                         onChange={(e)=>setEnquiryEndDate(e.target.value)} 
+                        min={getTodayDate()}
                         className="px-3 py-2 border rounded-lg bg-white flex-1 text-right" 
                       />
                     </div>
@@ -381,6 +409,7 @@ export default function CreateTender() {
                         type="date" 
                         value={bidOpenDate} 
                         onChange={(e)=>setBidOpenDate(e.target.value)} 
+                        min={getTodayDate()}
                         className="px-3 py-2 border rounded-lg bg-white flex-1 text-right" 
                       />
                     </div>

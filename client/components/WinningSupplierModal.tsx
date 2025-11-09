@@ -129,7 +129,7 @@ export default function WinningSupplierModal({
                     <span className="text-sm font-medium text-green-700">قيمة العرض الفائز</span>
                   </div>
                   <p className="text-2xl font-bold text-green-800 mr-8">
-                    {winner.offerPrice.toLocaleString('ar-SA')} ريال
+                    {winner.offerPrice.toLocaleString('en-US')} ريال
                   </p>
                 </div>
 
@@ -141,7 +141,7 @@ export default function WinningSupplierModal({
                       <span className="text-sm font-medium text-gray-700">تاريخ الترسية</span>
                     </div>
                     <p className="text-lg font-bold text-gray-900 mr-8">
-                      {new Date(winner.awardedDate).toLocaleDateString('ar-SA')}
+                      {new Date(winner.awardedDate).toLocaleDateString('en-US', { calendar: 'gregory' })}
                     </p>
                   </div>
                 )}

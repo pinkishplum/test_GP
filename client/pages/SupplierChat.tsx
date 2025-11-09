@@ -162,12 +162,13 @@ export default function SupplierChat() {
                 <p className={`text-sm ${
                   isInquiryDeadlinePassed() ? 'text-red-700' : 'text-yellow-700'
                 }`}>
-                  الموعد النهائي: {new Date(tender.quires_deadline).toLocaleDateString('ar-SA', {
+                                    الموعد النهائي: {new Date(tender.quires_deadline).toLocaleDateString('en-US', {
                     year: 'numeric',
                     month: 'long',
                     day: 'numeric',
                     hour: '2-digit',
-                    minute: '2-digit'
+                    minute: '2-digit',
+                    calendar: 'gregory'
                   })}
                 </p>
               </div>

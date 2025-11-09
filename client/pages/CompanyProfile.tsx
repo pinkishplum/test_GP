@@ -1003,7 +1003,7 @@ export default function CompanyProfile() {
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">تاريخ التسجيل</label>
               <div className="px-3 py-2 bg-gray-50 rounded-lg text-gray-900">
-                {new Date(companyData.created_at).toLocaleDateString('ar-SA')}
+                {new Date(companyData.created_at).toLocaleDateString('en-US', { calendar: 'gregory' })}
               </div>
             </div>
           </div>

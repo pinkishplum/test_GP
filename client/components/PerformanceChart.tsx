@@ -116,10 +116,10 @@ export default function PerformanceChart({
           
           {/* Y-axis labels */}
           <text x="10" y="30" className="text-xs fill-gray-500" textAnchor="start">
-            {maxValue.toLocaleString()}
+                        {maxValue.toLocaleString('en-US')}
           </text>
-          <text x="10" y={height - 25} className="text-xs fill-gray-500" textAnchor="start">
-            {minValue.toLocaleString()}
+          <text x="0" y="360" fontSize="10" textAnchor="start" fill="#6b7280">
+            {minValue.toLocaleString('en-US')}
           </text>
         </svg>
         
