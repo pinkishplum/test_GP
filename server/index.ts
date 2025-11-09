@@ -10,6 +10,7 @@ import { loginSupplier } from "./routes/supplier-auth";
 import { createSupplier, getSuppliers, getSupplierById, updateSupplier, deleteSupplier } from "./routes/suppliers";
 import { getRecommendedTenders } from './routes/recommended-tenders';
 import { listInquiriesForTender, createInquiry, answerInquiry, getBuyerInquiries } from './routes/inquiries';
+import { getBuyerStats, getGlobalStats } from './routes/buyer-stats';
 import { getDomains, getSubDomainsByDomain, getAllSubDomains } from './routes/domains';
 import { getRegions, getCitiesByRegion, getAllCities, getCityById } from './routes/locations';
 import { getTenders, getTenderById, createTender, updateTender, deleteTender, getTendersByDomain, downloadTenderFile1, downloadTenderFile2 } from './routes/tenders';
@@ -144,6 +145,10 @@ export function createServer() {
   app.post('/api/tenders/:id/inquiries', createInquiry);
   app.post('/api/inquiries/:id/answer', answerInquiry);
   app.get('/api/buyers/:buyerId/inquiries', getBuyerInquiries);
+
+  // Buyer statistics routes
+  app.get('/api/buyers/:buyerId/stats', getBuyerStats);
+  app.get('/api/stats/global', getGlobalStats);
   
   // License routes
   app.get('/api/licenses', getLicenses);
